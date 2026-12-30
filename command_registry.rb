@@ -72,5 +72,8 @@ def register_commands(bot)
     end
     group.subcommand(:edit, 'Edit your signup record') do |sub|
     end
+    group.subcommand(:remove, 'Remove a signup record. Do not include a name to remove everyone.') do |sub|
+      sub.user('user', 'user to remove')
+    end
   end
 end

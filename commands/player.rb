@@ -106,4 +106,53 @@ def setup_player_commands(bot)
   bot.application_command(:player).subcommand(:edit) do |event|
     event.respond(content: "Coming soon", ephemeral:true)
   end
+
+  bot.button(custom_id: 'delete_all') do |event|
+    roles = []
+    Dir.glob("/root/discordbots/spoink-project/spoink-bot/data/*.draft") do |filename|
+      File.foreach("#{filename}") do |row|
+        split = row.split("|||")
+        if(split.size == 2 && split[0] == "Role ID")
+          role = event.server.role(split[1])
+          roles << role unless role.nil?
+        end
+      end
+    end
+
+    if(roles.empty?)
+      event.respond(ephemeral: true, content: "No roles found to delete.")
+    else
+      event.respond(ephemeral: true, content: "Cleaning up #{roles.size} roles:")
+      roles.each do |role|
+        event.edit_response(content: "Cleaning up #{role.name}:")
+        role.delete("Bulk cleanup")
+      end
+      event.edit_response(content: "Cleaned up all roles.")
+    end
+  end
+
+  bot.application_command(:player).subcommand(:remove) do |event|
+    if !event.options['user']
+      event.respond(ephemeral: true) do |builder, view|
+        builder.content = "Are you sure you want to clear every user?"
+        view.row do |row|
+          row.button(style: :danger, label: "Yes", custom_id: 'delete_all', emoji: '🗑️')
+        end
+      end
+    else
+      File.foreach("/root/discordbots/spoink-project/spoink-bot/data/#{event.options['user']}.draft") do |row|
+        split = row.split("|||")
+        if(split.size == 2 && split[0] == "Role ID")
+          role = event.server.role(split[1])
+          if role.nil?
+            event.respond(ephemeral: true, content: "Could not find role #{role}")
+          else
+            event.respond(ephemeral: true, content: "Cleaning up role #{role.name}")
+            role.delete("Cleanup #{event.options['user']} team role")
+            event.edit_response(content: "Cleaned up #{event.options['user']} team role")
+          end
+        end
+      end
+    end
+  end
 end
